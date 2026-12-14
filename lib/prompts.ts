@@ -1,7 +1,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { loadSkill, APP_MODE_PREAMBLE, type SkillName } from "./skills";
-import { generateText } from "./anthropic";
+import { generateText } from "./llm";
 import { coachIsMock } from "../config/flags";
 import { VIDEO_MODELS, type VideoEngineId } from "../config/models";
 
@@ -40,7 +40,7 @@ const STATION_TASK: Record<ImageStation, { skill: SkillName; task: string }> = {
   venue_plate: { skill: "scenecraft-v1", task: "An empty venue plate for the runway video: a state-pageant performing-arts stage with a T-runway extending into the house, overhead truss lighting, a follow spot, a judges' table at the foot of the runway and a packed theater audience, seen wide from the back of the house. Photoreal, lit night interior, no readable text anywhere." },
 };
 
-/** Template used when no ANTHROPIC_API_KEY is configured (mock mode). */
+/** Template used when no OPENROUTER_API_KEY is configured (mock mode). */
 function templateImagePrompt(station: ImageStation, f: LookFacts) {
   return `[template prompt — no Claude key]\n${STATION_TASK[station].task}\n${factsBlock(f)}\nFlat 18% neutral gray field, shadowless (castkit rule) for character plates. No text.`;
 }

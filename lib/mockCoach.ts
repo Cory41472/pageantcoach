@@ -4,7 +4,7 @@ import type { TurnInput } from "./coach";
 import { assessChangeRequest } from "./feasibility";
 
 /**
- * Deterministic stand-in for PageantCoach when ANTHROPIC_API_KEY is missing. It follows
+ * Deterministic stand-in for PageantCoach when OPENROUTER_API_KEY is missing. It follows
  * prompts/coach.md's flow and calls the SAME server-side tools, so safety gating, spend
  * caps and the render pipeline are exercised for real. It is not a language model.
  */

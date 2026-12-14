@@ -1,4 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import type { ToolDef } from "../llm";
 import { prisma } from "../db";
 import { assessChangeRequest } from "../feasibility";
 import { assertCanProcessPhotos, checkWardrobe, isMinorAge, SafetyError } from "../safety";
@@ -36,7 +36,7 @@ type Handler = (input: Record<string, unknown>, ctx: ToolCtx) => Promise<Record<
 
 const s = (props: Record<string, unknown>, required: string[] = []) => ({ type: "object" as const, properties: props, required, additionalProperties: false });
 
-export const TOOL_DEFS: Anthropic.Tool[] = [
+export const TOOL_DEFS: ToolDef[] = [
   { name: "request_upload", description: "Show an upload card in the chat for the given kind of media. Use for photos (3–5, with the photo guide), dresses, hair/makeup inspiration (optional), or custom venue images/video.", input_schema: s({ kind: { type: "string", enum: ["photo", "dress", "hair", "makeup", "venue_image", "venue_video"] }, note: { type: "string", description: "Short instruction shown on the card." } }, ["kind"]) },
   { name: "save_profile", description: "Create or update the contestant profile: who it's for, first name, age. Under 18 requires guardian consent next.", input_schema: s({ relation: { type: "string", enum: ["self", "child"] }, first_name: { type: "string" }, age: { type: "integer", minimum: 1, maximum: 120 } }, ["relation"]) },
   { name: "record_guardian_consent", description: "Show the consent / photo-confirmation form (show_form=true). The app records consent (exact text, timestamp, account id) only when the account holder ticks the box. Call with show_form=false to check whether it has been recorded.", input_schema: s({ show_form: { type: "boolean" } }, ["show_form"]) },

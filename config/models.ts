@@ -13,7 +13,10 @@
  *    error (logged in BLOCKERS.md) instead of calling a made-up URL.
  */
 
-export const ANTHROPIC_MODEL = "claude-opus-5-5";
+/** LLM for the coach, prompt writers and review agent, served through OpenRouter. Slug from openrouter.ai/anthropic. */
+export const DEFAULT_LLM_MODEL = "anthropic/claude-opus-5.5";
+export const LLM_MODEL = () => process.env.OPENROUTER_MODEL || DEFAULT_LLM_MODEL;
+export const OPENROUTER_API_BASE = "https://openrouter.ai/api/v1";
 
 export const HIGGSFIELD_API_BASE = "https://api.higgsfield.ai";
 

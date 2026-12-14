@@ -29,5 +29,5 @@ export function isMockMode(): boolean {
 }
 
 export function coachIsMock(): boolean {
-  return !process.env.ANTHROPIC_API_KEY || process.env.MOCK_COACH === "1";
+  return !process.env.OPENROUTER_API_KEY || process.env.MOCK_COACH === "1";
 }

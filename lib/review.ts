@@ -1,6 +1,6 @@
 import { extractFrames } from "./media";
-import { anthropic, FALLBACK_BETA, textOf } from "./anthropic";
-import { ANTHROPIC_MODEL } from "../config/models";
+import { chat, imagePart, type ContentPart } from "./llm";
+import { LLM_MODEL } from "../config/models";
 import { coachIsMock } from "../config/flags";
 import { prisma } from "./db";
 
@@ -76,33 +76,30 @@ export async function reviewRender(opts: { video: Buffer; characterSheet?: Buffe
     const review: Review = {
       mock: true,
       passed: true,
-      summary: `Mock review (no ANTHROPIC_API_KEY): ${frames.length} frames extracted; objectives not truly assessed.`,
+      summary: `Mock review (no OPENROUTER_API_KEY): ${frames.length} frames extracted; objectives not truly assessed.`,
       items: OBJECTIVES.map((o) => ({ id: o.id, label: o.label, status: "met", reason: "Mock review — placeholder video, not assessed." })),
     };
     await prisma.generationLog.create({ data: { kind: "review", engine: "mock", context: opts.context, request: { frames: frames.length }, response: review as unknown as object } });
     return review;
   }
-  const img = (b: Buffer) => ({ type: "image" as const, source: { type: "base64" as const, media_type: "image/jpeg" as const, data: b.toString("base64") } });
-  const content: Record<string, unknown>[] = [];
-  if (opts.characterSheet) content.push({ type: "text", text: "CHARACTER SHEET (ground truth for face, gown front/back, hair, makeup):" }, img(opts.characterSheet));
-  frames.forEach((f, i) => content.push({ type: "text", text: `Frame ${i + 1} at ${f.t}s:` }, img(f.jpg)));
+  const content: ContentPart[] = [];
+  if (opts.characterSheet) content.push({ type: "text", text: "CHARACTER SHEET (ground truth for face, gown front/back, hair, makeup):" }, imagePart(opts.characterSheet));
+  frames.forEach((f, i) => content.push({ type: "text", text: `Frame ${i + 1} at ${f.t}s:` }, imagePart(f.jpg)));
   content.push({
     type: "text",
     text: `Look: ${opts.lookSummary}\nThe video should follow a 20 s runway shot plan (wide entrance, tracking walk, face close-up, half turn showing the back of the gown and train at 12–16 s, judges'-table exit). Rate each objective as met / partly / not_met with a one-line reason:\n${OBJECTIVES.map((o) => `- ${o.id}: ${o.label}`).join("\n")}\nFor watermark: look for a small "AI preview" label in the bottom-right. Be strict; "met" means no visible problem in any frame.`,
   });
-  const msg = await anthropic().beta.messages.create(
-    {
-      model: ANTHROPIC_MODEL,
-      max_tokens: 4000,
-      betas: [FALLBACK_BETA],
-      fallbacks: "default",
-      output_config: { effort: "medium", format: { type: "json_schema", schema: SCHEMA } },
-      system: "You are a strict video QA reviewer for photoreal pageant runway previews. Reply with JSON only.",
-      messages: [{ role: "user", content: content as never }],
-    },
-    { timeout: 120_000 },
-  );
-  const review = parseReview(textOf(msg.content));
-  await prisma.generationLog.create({ data: { kind: "review", engine: ANTHROPIC_MODEL, context: opts.context, request: { frames: frames.length }, response: review as unknown as object } });
+  const res = await chat({
+    messages: [
+      { role: "system", content: "You are a strict video QA reviewer for photoreal pageant runway previews. Reply with JSON only." },
+      { role: "user", content },
+    ],
+    maxTokens: 8000,
+    effort: "medium",
+    jsonSchema: { name: "render_review", schema: SCHEMA },
+    timeoutMs: 180_000,
+  });
+  const review = parseReview(res.message.content ?? "");
+  await prisma.generationLog.create({ data: { kind: "review", engine: LLM_MODEL(), context: opts.context, request: { frames: frames.length }, response: review as unknown as object } });
   return review;
 }

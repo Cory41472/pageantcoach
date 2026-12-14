@@ -5,7 +5,7 @@ Things that could not be completed in this session, why, and what unblocks them.
 ## Missing credentials (the mock provider covers each one, so the full flow still runs)
 - **HIGGSFIELD_API_KEY (+ HIGGSFIELD_API_SECRET) not set.** Phase 0 was skipped ("skipped: no key"). Stills and video use the mock provider (`public/mock`).
   *Unblock:* set the key, then run `npm run phase0`.
-- **ANTHROPIC_API_KEY not set.** The coach runs as the scripted mock coach (`lib/mockCoach.ts`), which calls the same tools. Prompt writing uses templates instead of the skills. The review agent returns a mock "all met" review clearly marked `mock: true` / "(mock)".
+- **OPENROUTER_API_KEY not set.** The coach runs as the scripted mock coach (`lib/mockCoach.ts`), which calls the same tools. Prompt writing uses templates instead of the skills. The review agent returns a mock "all met" review clearly marked `mock: true` / "(mock)".
   *Unblock:* set the key. The real coach, skill-driven prompt writers and vision review turn on automatically.
 - **ELEVENLABS_API_KEY not set.** In mock mode, placeholder crowd and emcee audio is used so the sound path is still tested. **In real mode without this key, only "no sound" is offered** (plus engine sound when the engine has it), as the brief requires.
   *Unblock:* set the key.
