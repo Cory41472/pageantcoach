@@ -9,3 +9,4 @@ generated/
 next-env.d.ts
 verification/*.png
 !verification/flow.webm
+reports/*.mp4
