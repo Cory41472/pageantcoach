@@ -3,3 +3,9 @@ node_modules/
 .next/
 test-assets/
 *.webm
+.data/
+generated/
+*.tsbuildinfo
+next-env.d.ts
+verification/*.png
+!verification/flow.webm

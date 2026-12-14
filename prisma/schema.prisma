@@ -1,0 +1,234 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------- Auth.js ----------
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  createdAt     DateTime  @default(now())
+  accounts      Account[]
+  sessions      Session[]
+  profiles      Profile[]
+  conversations Conversation[]
+  assets        Asset[]
+  jobs          Job[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model InviteGrant {
+  id        String   @id @default(cuid())
+  email     String
+  code      String
+  createdAt DateTime @default(now())
+
+  @@index([email])
+}
+
+// Only populated when no SMTP server is configured (mock / local mode).
+model DevMagicLink {
+  id        String   @id @default(cuid())
+  email     String
+  url       String
+  createdAt DateTime @default(now())
+}
+
+// ---------- Domain ----------
+model Profile {
+  id                 String           @id @default(cuid())
+  userId             String
+  user               User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  relation           String // "self" | "child"
+  displayName        String?
+  age                Int?
+  isMinor            Boolean          @default(false)
+  subjectConfirmedAt DateTime? // account holder confirmed photos are of themselves / their own child
+  createdAt          DateTime         @default(now())
+  consents           GuardianConsent[]
+  looks              Look[]
+  dresses            Dress[]
+}
+
+model GuardianConsent {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  userId    String // account id of the adult who consented
+  text      String // exact checkbox text shown
+  checkedAt DateTime @default(now())
+}
+
+model Conversation {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profileId String?
+  state     Json      @default("{}")
+  createdAt DateTime  @default(now())
+  messages  Message[]
+}
+
+model Message {
+  id             String       @id @default(cuid())
+  conversationId String
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  role           String // user | assistant
+  blocks         Json // UI blocks
+  api            Json // Anthropic messages produced by this turn
+  createdAt      DateTime     @default(now())
+}
+
+model Asset {
+  id          String   @id @default(cuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  profileId   String?
+  kind        String // photo|dress|hair|makeup|venue_image|venue_video|face_lock|still|character_sheet|venue_plate|video|audio
+  storageKey  String
+  contentType String
+  meta        Json     @default("{}")
+  createdAt   DateTime @default(now())
+}
+
+model Dress {
+  id        String   @id @default(cuid())
+  profileId String
+  profile   Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  assetId   String
+  label     String?
+  category  String   @default("evening_gown")
+  createdAt DateTime @default(now())
+}
+
+model Look {
+  id                 String   @id @default(cuid())
+  profileId          String
+  profile            Profile  @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  dressId            String?
+  details            Json     @default("[]") // hair, makeup, jewelry, change requests (approved)
+  faceLockAssetId    String?
+  stillAssetId       String?
+  characterSheetId   String?
+  selected           Boolean  @default(false)
+  sound              String   @default("none") // none | crowd | crowd_emcee
+  contestantNumber   Int?
+  hometown           String?
+  createdAt          DateTime @default(now())
+}
+
+model Venue {
+  id           String   @id @default(cuid())
+  userId       String? // null = global default venue
+  kind         String // default | custom
+  plateAssetId String?
+  sourceAssets Json     @default("[]")
+  description  String?
+  createdAt    DateTime @default(now())
+}
+
+model Job {
+  id         String    @id @default(cuid())
+  userId     String
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       String // face_lock | still | character_sheet | venue_plate | render
+  status     String    @default("queued") // queued | running | succeeded | failed
+  step       String    @default("start")
+  payload    Json      @default("{}")
+  result     Json      @default("{}")
+  error      String?
+  attempts   Int       @default(0)
+  nextRunAt  DateTime  @default(now())
+  deadlineAt DateTime?
+  lockedAt   DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([status, nextRunAt])
+}
+
+model Render {
+  id        String   @id @default(cuid())
+  jobId     String
+  lookId    String
+  venueId   String?
+  engine    String
+  attempt   Int      @default(1)
+  prompt    String
+  requestId String?
+  videoKey  String?
+  costUsd   Float?
+  review    Json?
+  status    String   @default("submitted")
+  createdAt DateTime @default(now())
+}
+
+// Hard spend cap: one row per counter key ("video", "image").
+model SpendCounter {
+  key       String   @id
+  count     Int      @default(0)
+  updatedAt DateTime @updatedAt
+}
+
+model GenerationLog {
+  id        String   @id @default(cuid())
+  kind      String // image | video | audio | review
+  engine    String
+  request   Json
+  response  Json?
+  costUsd   Float?
+  outputUrl String?
+  ok        Boolean  @default(true)
+  context   String?
+  createdAt DateTime @default(now())
+}
+
+model ToolLog {
+  id             String   @id @default(cuid())
+  userId         String
+  conversationId String?
+  tool           String
+  input          Json
+  output         Json?
+  ok             Boolean
+  ms             Int
+  createdAt      DateTime @default(now())
+}
