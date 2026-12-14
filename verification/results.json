@@ -1,0 +1,72 @@
+[
+  {
+    "name": "Sign in with invite code",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "Coach greets",
+    "ok": true,
+    "note": "Hi, I'm PageantCoach! I'll help you see the look before you buy the dress, and f"
+  },
+  {
+    "name": "Guardian consent form shown for a minor",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "3 photos uploaded → face lock shown",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "Swimwear for a minor blocked at the API (upload)",
+    "ok": true,
+    "note": "The \"swimwear\" category isn't available for contestants under 18. Allowed: evening gown, fun fashion, interview, talent costume."
+  },
+  {
+    "name": "2 dresses uploaded",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "'make it red with a longer train' → can_do_with_limits",
+    "ok": true,
+    "note": "Shall I use the default state-pageant stage, or your own venue?"
+  },
+  {
+    "name": "'can she twirl?' → not_yet with half-turn offer",
+    "ok": true,
+    "note": "Not yet, I'm afraid. Full spins and twirls aren't reliable yet: the gown and face tend to warp mid-turn. I can offer a graceful half turn at the end of the runw"
+  },
+  {
+    "name": "Swimwear for a minor blocked by the coach",
+    "ok": true,
+    "note": "Swimwear and fitness wear aren't available for contestants under 18. Fun fashion or an evening gown are great alternativ"
+  },
+  {
+    "name": "Try-on stills shown",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "Look picked → character sheet",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "Sound 'crowd + emcee' set and cost quoted in plain words",
+    "ok": true,
+    "note": "The 20-second runway video with crowd sound plus the emcee line \"Contestant number 7, from Springfield!\" costs about 40 Higgsfield credits, plus about 38 ElevenLabs credits (roughly $0.01) for the sou"
+  },
+  {
+    "name": "Render job started after yes",
+    "ok": true,
+    "note": ""
+  },
+  {
+    "name": "Render reviewed (7 objectives) and video shown in chat",
+    "ok": true,
+    "note": "7 review items"
+  }
+]

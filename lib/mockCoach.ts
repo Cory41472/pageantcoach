@@ -32,18 +32,15 @@ export async function mockCoachTurn(ctx: ToolCtx, input: TurnInput) {
   // ---- free-form intents first ----
   if (SWIM.test(t) && profile) {
     const r = await tool("assess_change_request", { request: t });
-    say(`${r.output.what_to_expect} Shall we keep going with the gowns you uploaded?`);
-    return;
-  }
+    say(`${r.output.what_to_expect} Let's keep going with the gowns you uploaded.`);
+  } else
   if (CHANGE.test(t) && profile && !m.awaiting) {
     const r = await tool("assess_change_request", { request: t });
     const a = r.output as { verdict: string; what_to_expect: string };
     const lead = a.verdict === "can_do" ? "Yes, we can do that!" : a.verdict === "can_do_with_limits" ? "Yes, with a couple of limits." : "Not yet, I'm afraid.";
-    say(`${lead} ${a.what_to_expect}`);
     if (a.verdict !== "not_yet") await tool("add_look_detail", { category: "change", detail: t, assessed_verdict: a.verdict });
-    else say("Would that work for you?");
-    return;
-  }
+    say(`${lead} ${a.what_to_expect}${a.verdict === "not_yet" ? " Would that work for you?" : ""}`);
+  } else
   if (/\?$/.test(t) && /^(how|what|why|should|do|does|which|when)\b/i.test(t)) {
     const r = await tool("search_knowledge", { query: t });
     const hits = (r.output.results as { heading: string; excerpt: string }[]) ?? [];

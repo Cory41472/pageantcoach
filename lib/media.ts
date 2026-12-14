@@ -19,7 +19,7 @@ const WATERMARK_PNG = () => path.join(process.cwd(), "assets", "watermark.png");
 
 export function runFfmpeg(args: string[], timeoutMs = 180_000): Promise<{ stdout: string; stderr: string }> {
   return new Promise((resolve, reject) => {
-    execFile(/*turbopackIgnore: true*/ ffmpegPath(), ["-hide_banner", "-y", ...args], { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
+    execFile(/*turbopackIgnore: true*/ ffmpegPath(), ["-hide_banner", "-nostdin", "-y", ...args], { timeout: timeoutMs, maxBuffer: 64 * 1024 * 1024 }, (err, stdout, stderr) => {
       if (err) reject(Object.assign(err, { stderr }));
       else resolve({ stdout, stderr });
     });
@@ -34,11 +34,18 @@ export async function tmpFile(ext: string) {
 
 /**
  * Small "AI preview" watermark (assets/watermark.png, text = WATERMARK_TEXT), bottom-right,
- * ~16% of frame width. Uses overlay, not drawtext, so it works on the bundled ffmpeg build.
- * Expects the watermark PNG as input index `wmIdx`. Produces label [v].
+ * 16% of the frame width. Uses overlay, not drawtext, so it works on the bundled ffmpeg build.
+ * Expects the (looped) watermark PNG as input index `wmIdx`. Produces label [v].
  */
-export function watermarkGraph(base: string, wmIdx: number) {
-  return `[${wmIdx}:v][${base}]scale2ref=w=main_w*0.16:h=ow/mdar[wm][b];[b][wm]overlay=x=W-w-W*0.02:y=H-h-H*0.025[v]`;
+export function watermarkGraph(base: string, wmIdx: number, frameWidth: number) {
+  const w = Math.max(80, Math.round(frameWidth * 0.16 / 2) * 2);
+  return `[${wmIdx}:v]scale=${w}:-2[wm];[${base}][wm]overlay=x=W-w-W*0.02:y=H-h-H*0.025:shortest=1[v]`;
+}
+
+export async function probeSize(file: string): Promise<{ w: number; h: number }> {
+  const r = await runFfmpeg(["-i", file, "-f", "null", "-frames:v", "1", "-"]).catch((e) => ({ stderr: String(e.stderr ?? "") }));
+  const m = /Video:.*?, (\d{2,5})x(\d{2,5})/.exec(r.stderr);
+  return m ? { w: +m[1], h: +m[2] } : { w: 1280, h: 720 };
 }
 export const WATERMARK_LABEL = WATERMARK_TEXT;
 
@@ -47,7 +54,8 @@ export async function watermarkImage(input: Buffer, ext = "jpg"): Promise<Buffer
   const o = await tmpFile("jpg");
   await fs.writeFile(i, input);
   try {
-    await runFfmpeg(["-i", i, "-i", WATERMARK_PNG(), "-filter_complex", watermarkGraph("0:v", 1), "-map", "[v]", "-q:v", "3", o]);
+    const { w } = await probeSize(i);
+    await runFfmpeg(["-i", i, "-loop", "1", "-t", "1", "-i", WATERMARK_PNG(), "-filter_complex", watermarkGraph("0:v", 1, w), "-map", "[v]", "-frames:v", "1", "-q:v", "3", o]);
     return await fs.readFile(o);
   } finally {
     await Promise.all([fs.rm(i, { force: true }), fs.rm(o, { force: true })]);
@@ -120,8 +128,9 @@ export async function finishVideo(opts: {
     }
   }
   const wmIdx = idx++;
-  args.push("-i", WATERMARK_PNG());
-  const parts = [watermarkGraph("0:v", wmIdx)];
+  args.push("-loop", "1", "-t", "120", "-i", WATERMARK_PNG());
+  const { w: frameW } = await probeSize(v);
+  const parts = [watermarkGraph("0:v", wmIdx, frameW)];
   let amap: string | null = null;
   const cv = opts.crowdVolume ?? 0.45, ev = opts.emceeVolume ?? 1.4, delay = Math.round((opts.emceeStart ?? 3.5) * 1000);
   if (crowdIn && emceeIn) {
@@ -133,8 +142,9 @@ export async function finishVideo(opts: {
     parts.push(`[${emceeIn}]adelay=${delay}|${delay},volume=${ev}[a]`); amap = "[a]";
   }
   args.push("-filter_complex", parts.join(";"), "-map", "[v]");
-  if (amap) args.push("-map", amap, "-c:a", "aac", "-b:a", "160k", "-shortest");
+  if (amap) args.push("-map", amap, "-c:a", "aac", "-b:a", "160k");
   else args.push("-an");
+  args.push("-shortest");
   args.push("-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", out);
   try {
     await runFfmpeg(args, 300_000);
