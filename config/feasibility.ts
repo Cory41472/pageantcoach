@@ -32,7 +32,7 @@ export const FEASIBILITY_RULES: FeasibilityRule[] = [
   {
     id: "sash_text",
     verdict: "not_yet",
-    match: ["sash text", "sash that says", "sash saying", "banner", "name on the sash", "title on the sash", "write on the sash", "readable sash", "sash with her name", "sash with his name", "sash with my name", "sign that says"],
+    match: ["sash text", "sash that says", "sash saying", "banner", "name on the sash", "title on the sash", "write on the sash", "readable sash", "sash with her name", "sash with his name", "sash with my name", "sign that says", "on her sash", "on his sash", "on the sash", "on my sash", "sash reading", "sash says", "sash read"],
     expect: "Readable words on a sash or banner usually come out garbled in video.",
     alternative: "a blank sash, with the text added cleanly afterwards",
   },

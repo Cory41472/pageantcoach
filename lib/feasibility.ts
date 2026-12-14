@@ -27,18 +27,24 @@ export function assessChangeRequest(request: string, rules: FeasibilityRule[] = 
   }
   const worst = hits.reduce((a, b) => (rank[b.verdict] > rank[a.verdict] ? b : a)).verdict;
   const ordered = [...hits].sort((a, b) => rank[b.verdict] - rank[a.verdict]);
-  const lines: string[] = [];
-  for (const r of ordered) {
-    if (r.verdict === "not_yet") lines.push(`${r.expect}${r.alternative ? ` I can offer ${r.alternative} instead.` : ""}`);
-    else if (r.verdict === "can_do_with_limits") lines.push(r.expect);
-  }
-  if (worst === "can_do") lines.push(ordered[0].expect);
+  const STILL = /\s*(I'll show you a still first|A still comes first)\.?$/i;
   const notYet = ordered.find((r) => r.verdict === "not_yet");
-  // Keep it to one or two sentences' worth of content: first two distinct lines.
-  const uniq = [...new Set(lines)].slice(0, 2);
+  const limits = ordered.filter((r) => r.verdict === "can_do_with_limits");
+  let expect: string;
+  if (notYet) {
+    expect = `${notYet.expect}${notYet.alternative ? ` I can offer ${notYet.alternative} instead.` : ""}`;
+  } else if (limits.length) {
+    const others = limits.slice(1).map((r) => r.id.replace(/_/g, " "));
+    expect = limits[0].expect.replace(STILL, "") +
+      (others.length ? ` The ${others.join(", ")} may also simplify in motion, so I'll show you a still first.` : " I'll show you a still first.");
+  } else {
+    expect = ordered[0].expect;
+  }
+  // Hard limit: one or two sentences.
+  const what_to_expect = (expect.match(/[^.!?]+[.!?]+(\s|$)/g) ?? [expect]).slice(0, 2).join("").trim();
   return {
     verdict: worst,
-    what_to_expect: uniq.join(" "),
+    what_to_expect,
     alternative: notYet?.alternative,
     still_first: ordered.some((r) => r.stillFirst) || worst !== "can_do",
     matched_rules: ordered.map((r) => r.id),
