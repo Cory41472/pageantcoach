@@ -5,7 +5,7 @@ import {
   type ImageModelConfig, type VideoEngineId,
 } from "../../config/models";
 import {
-  EndpointUnverifiedError, FaceRejectedError, type ImageProvider, type MediaRef, type VideoEngine, type VideoPoll,
+  EndpointUnverifiedError, FaceRejectedError, OutOfCreditsError, SubmitRejectedError, type ImageProvider, type MediaRef, type VideoEngine, type VideoPoll,
 } from "./types";
 
 /**
@@ -53,6 +53,8 @@ const FACE_HINT = /face|real (person|human)|celebrit|identity|likeness|portrait.
 function classify(engine: string, status: number, body: unknown): Error {
   const detail = typeof body === "string" ? body : JSON.stringify(body);
   if ((status === 400 || status === 422) && FACE_HINT.test(detail)) return new FaceRejectedError(engine, detail);
+  if ((status === 402 || status === 403) && /credit|balance|insufficient/i.test(detail)) return new OutOfCreditsError(engine, status, detail);
+  if (status >= 400 && status < 500 && status !== 408 && status !== 429) return new SubmitRejectedError(engine, status, detail);
   return new Error(`${engine} HTTP ${status}: ${detail.slice(0, 500)}`);
 }
 

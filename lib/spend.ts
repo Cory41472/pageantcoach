@@ -1,4 +1,5 @@
 import { prisma } from "./db";
+import { FaceRejectedError, EndpointUnverifiedError, SubmitRejectedError } from "./providers/types";
 
 /**
  * HARD SPEND CAP, stored in the DB so it holds across processes and deploys.
@@ -33,6 +34,18 @@ export async function reserveSpend(keys: string[], db: typeof prisma = prisma): 
       if (rows.length === 0) throw new SpendCapError(key, cap);
     }
   });
+}
+
+/** Give back reserved units when the provider refused the request (nothing was generated or charged). */
+export async function releaseSpend(keys: string[], db: typeof prisma = prisma): Promise<void> {
+  for (const key of keys) {
+    await db.$executeRaw`UPDATE "SpendCounter" SET "count" = GREATEST("count" - 1, 0), "updatedAt" = now() WHERE "key" = ${key}`;
+  }
+}
+
+/** True for errors raised before the provider accepted (and could charge for) a generation. */
+export function notCharged(e: unknown): boolean {
+  return e instanceof SubmitRejectedError || e instanceof FaceRejectedError || e instanceof EndpointUnverifiedError;
 }
 
 export function videoKeys(engine: string) {

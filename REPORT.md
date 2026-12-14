@@ -3,7 +3,7 @@
 **Status:**
 - Phase 1 (chat app with try-on stills) is built and verified end to end on the mock provider.
 - The Phase 2 video pipeline is built behind `FEATURE_VIDEO`.
-- The Phase 0 harness is written but **skipped: no key**.
+- The Phase 0 harness ran with the real keys but was **stopped by Higgsfield: the API account has no credits** (`not_enough_credits`). Nothing was generated or charged.
 - No Vercel deployment was made, so nothing was promoted to production. The deploy commands are below.
 
 ## 1. What was built
@@ -34,18 +34,20 @@
 
 ## 2. Phase 0 results
 
-**skipped: no key.** `HIGGSFIELD_API_KEY` is not set in this environment. `reports/phase0.md` was written by the harness.
+**Attempted 2026-12-14, blocked: the Higgsfield API account has no credits.** The first request (a still) was refused with `403 not_enough_credits`, so no render has run. Phase 0 needs credits on the Higgsfield **API** account behind this key, then `npm run phase0`.
 
-There are therefore **no measured render costs and no objective scores yet**. What is known, from Higgsfield's cost estimator (2026-12-14):
+What the real keys did establish (free catalog lookups and the free `/estimate` validator):
 
-| Engine | Model ID | 20 s cost (credits) | Resolution used | Native audio | Objectives met |
+| Engine | REST endpoint on this account | Price for 20 s | Resolution used | Native audio | Objectives met |
 |---|---|---|---|---|---|
-| Happy Wan | `happy_wan` | **40** (80 at 1080p) | 720p | no → ElevenLabs crowd | not run |
-| MAGI-2 | `magi_2` | **50** (1080p only) | 1080p | no → ElevenLabs crowd | not run |
-| Seedance 2.5 (fallback, behind a flag) | `seedance_2_5` | 140 (320 at 1080p) | 720p | yes | not touched |
-| Nano Banana Pro (stills) | `nano_banana_pro` | 2 per image (2k) | 2k | – | – |
+| Happy Wan | `alibaba/happy-wan/reference-to-video` | **$2.00** ($0.10/s; $4.00 at 1080p) | 720p | yes (crowd from the engine; emcee from ElevenLabs) | not run (no credits) |
+| MAGI-2 | **not offered on this account's API** | – | – | – | cannot be tested |
+| Seedance 2.5 (fallback, behind a flag) | `bytedance/seedance-2.5/reference-to-video` | $5.29 ($0.2647/s) | 720p | yes | not touched |
+| Seedream 5.0 Pro (stills, in place of Nano Banana Pro) | `…/seedream/v5.0/pro/edit` and `/text-to-image` | $0.108 per image | 2k | – | – |
 
-**Default engine: Happy Wan.** The brief says to keep it until Phase 0 decides, and it is the cheapest at 720p. Be aware that at matched 1080p, MAGI-2 (50) is cheaper than Happy Wan (80). If 720p Happy Wan fails the face or gown objectives, MAGI-2 at 1080p is the natural next choice and costs less than upgrading Happy Wan to 1080p.
+Happy Wan's limits: 2–45 s, 480p/720p/1080p, up to 50 reference images, optional native audio. Because MAGI-2 isn't available over the API, the Happy Wan vs MAGI-2 comparison the brief asks for **can't be run on this account**. Phase 0 will test Happy Wan alone and record MAGI-2 as unavailable.
+
+**Default engine: Happy Wan.** It's the brief's default until Phase 0 decides, the cheapest engine available, and the only primary engine this account can reach over the API.
 
 **How Phase 0 works once a key is present:**
 - **References:** uses real photos from `./test-assets` if present; otherwise generates a non-real portrait and notes it.
@@ -54,11 +56,11 @@ There are therefore **no measured render costs and no objective scores yet**. Wh
   - T1: face acceptance (5 s).
   - T2: back of the gown during the 12–16 s half turn (20 s).
   - T3: crowd desync (20 s).
-- **Engines:** Happy Wan first, then MAGI-2.
+- **Engines:** Happy Wan first, then MAGI-2 (recorded as unavailable on this account).
 - **Logging:** request, response, credits, the USD estimate and the output URL for each render go to `GenerationLog` and `reports/phase0.json`.
 - **Scoring:** each render is scored by the review agent.
 - **Choosing the default:** the cheapest engine that meets every objective; otherwise the one with the most objectives met, explained in `reports/phase0.md`. The harness writes the result into `config/flags.ts`.
-- **Spend:** at most 3 videos per engine, enforced by the DB cap.
+- **Spend:** at most 3 videos per engine, enforced by the DB cap. Requests the provider refuses (no credits, invalid request, face refusal) give their cap slot back and are never retried. Expected cost of a full Happy Wan run: about $4.50 of video plus about $0.35 of stills, plus a few dollars of OpenRouter review.
 - **Face refusals:** recorded in BLOCKERS.md and that engine's path stops. Seedance is touched only if both engines refuse a face, and only through a documented consent-verified route.
 
 ## 3. Verification video: objectives
@@ -87,18 +89,17 @@ Overall the front-end flow is fully met. Photoreal quality is **not assessed** u
 
 ## 4. BLOCKERS.md (copied)
 
-### Missing credentials (the mock provider covers each one, so the full flow still runs)
-- **HIGGSFIELD_API_KEY (+ secret):** Phase 0 skipped; stills and video use the mock provider.
-- **OPENROUTER_API_KEY:** scripted mock coach, template prompts, and a mock review (labelled).
-- **ELEVENLABS_API_KEY:** mock audio in mock mode. In real mode without the key, only "no sound" is offered (plus engine audio where the engine has it).
-- **BLOB_READ_WRITE_TOKEN:** local disk storage, which doesn't persist on Vercel.
-- **EMAIL_SERVER / EMAIL_FROM:** the magic link is shown on the page (dev only).
+### Credentials
+Higgsfield, OpenRouter and ElevenLabs keys are set locally and verified. Still missing for deployment: `BLOB_READ_WRITE_TOKEN` (local disk storage meanwhile) and `EMAIL_SERVER` / `EMAIL_FROM` (magic link shown on the page in dev only).
 
-### Higgsfield endpoint IDs
-Happy Wan, MAGI-2 and Nano Banana Pro have verified **model IDs** but **no endpoint in Higgsfield's public REST catalog**. Set `HF_ENDPOINT_HAPPY_WAN`, `HF_ENDPOINT_MAGI_2` and `HF_ENDPOINT_NANO_BANANA_PRO` from the Higgsfield console; until then those calls raise `EndpointUnverifiedError` (never guessed, never retried). Their request body shape also needs confirming.
+### Higgsfield API credits
+The API account has **no credits** (`403 not_enough_credits`), so no real still or video can be made yet. Add API credits, then run `npm run phase0`.
+
+### Models not available on this account's Higgsfield API
+MAGI-2 and Nano Banana Pro aren't in the account's REST catalog. Stills use Seedream 5.0 Pro; MAGI-2 can't be compared. Happy Wan is available at `alibaba/happy-wan/reference-to-video`.
 
 ### Real-face references
-Untested (no key). A refusal is logged in BLOCKERS.md and that path stops. No consent-verified Seedance route is documented publicly.
+Untested (no Higgsfield credits). A refusal is logged in BLOCKERS.md and that path stops. No consent-verified Seedance route is documented publicly.
 
 ### Deployment
 No `VERCEL_TOKEN` or CLI. The Vercel connector needs the account owner to approve team access, and a hosted DB, auth secret and Blob token are also needed. On the Hobby plan Vercel Cron runs at most once a day; the chat UI also advances jobs while it polls.
@@ -165,9 +166,9 @@ DATABASE_URL="<neon-url>" npx prisma db push
 ## 7. Next steps
 
 **Phase 2 (video, real providers)**
-1. Add the Higgsfield key and the three endpoint IDs, plus consented real test photos in `./test-assets`, then run `npm run phase0`. Read `reports/phase0.md` and confirm the default engine it wrote.
-2. Add the OpenRouter key. Re-run the verification against real providers with a small budget and check the real review agent on real frames.
-3. Add the ElevenLabs key and listen to the mix (crowd level, emcee at 3.5 s) on a real render.
+1. Add credits to the Higgsfield API account (about $5 covers a full Happy Wan Phase 0). Optionally add consented real test photos in `./test-assets`. Then run `npm run phase0` and read `reports/phase0.md`.
+2. Run one real chat end to end (real coach, stills, video, review) with a small budget.
+3. Listen to the mix on a real render: Happy Wan's own crowd audio plus the ElevenLabs emcee line at 3.5 s.
 4. Provision Neon, Blob, SMTP and `CRON_SECRET`; deploy a preview (section 5); turn on `FEATURE_VIDEO` for invited accounts only.
 5. Replace the default venue plate with the owner's inspiration photos (`set_venue custom`, or replace the global default `Venue` row).
 

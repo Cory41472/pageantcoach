@@ -1,5 +1,5 @@
 import { prisma } from "./db";
-import { reserveSpend } from "./spend";
+import { reserveSpend, releaseSpend, notCharged } from "./spend";
 import { imageProvider } from "./providers";
 import { isMockMode } from "../config/flags";
 import type { ImageGenInput, ImageGenResult } from "./providers/types";
@@ -26,7 +26,11 @@ export async function generateImageCapped(input: ImageGenInput, context: string)
       await prisma.generationLog.create({
         data: { kind: "image", engine: provider.name, context, ok: false, request: { purpose: input.purpose, attempt }, response: { error: String((e as Error).message ?? e) } },
       });
-      if (e instanceof FaceRejectedError || e instanceof EndpointUnverifiedError) throw e;
+      // Refused before anything was generated: give the cap slot back, and never retry (retrying can't succeed).
+      if (notCharged(e)) {
+        if (!isMockMode()) await releaseSpend(["image"]);
+        throw e;
+      }
     }
   }
   throw lastErr;

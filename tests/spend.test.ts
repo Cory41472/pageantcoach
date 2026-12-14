@@ -33,3 +33,24 @@ describe("hard spend cap", () => {
     expect((await prisma.spendCounter.findUnique({ where: { key: "image" } }))?.count).toBe(20);
   });
 });
+
+describe("refused requests don't use the cap", () => {
+  it("releaseSpend gives a slot back and never goes below zero", async () => {
+    const { releaseSpend } = await import("../lib/spend");
+    await prisma.spendCounter.deleteMany();
+    await reserveSpend(["image"]);
+    await releaseSpend(["image"]);
+    await releaseSpend(["image"]);
+    expect((await prisma.spendCounter.findUnique({ where: { key: "image" } }))?.count).toBe(0);
+  });
+
+  it("provider refusals count as not charged; other errors don't", async () => {
+    const { notCharged } = await import("../lib/spend");
+    const { OutOfCreditsError, SubmitRejectedError, FaceRejectedError, EndpointUnverifiedError } = await import("../lib/providers/types");
+    expect(notCharged(new OutOfCreditsError("x", 403, "not_enough_credits"))).toBe(true);
+    expect(notCharged(new SubmitRejectedError("x", 422, "bad field"))).toBe(true);
+    expect(notCharged(new FaceRejectedError("x", "face"))).toBe(true);
+    expect(notCharged(new EndpointUnverifiedError("x", "ENV"))).toBe(true);
+    expect(notCharged(new Error("HTTP 500"))).toBe(false);
+  });
+});

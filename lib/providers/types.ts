@@ -28,6 +28,14 @@ export interface VideoPoll { status: VideoStatus; videoUrl?: string; error?: str
 export class FaceRejectedError extends Error {
   constructor(public engine: string, public detail: string) { super(`${engine} rejected the real-face reference: ${detail}`); }
 }
+/** The provider refused the request before generating anything (nothing charged): never retried. */
+export class SubmitRejectedError extends Error {
+  readonly notCharged = true;
+  constructor(public engine: string, public status: number, public detail: string) { super(`${engine} HTTP ${status}: ${detail.slice(0, 500)}`); }
+}
+/** The Higgsfield account has no credits left for API generations. */
+export class OutOfCreditsError extends SubmitRejectedError {}
+
 export class EndpointUnverifiedError extends Error {
   constructor(public model: string, public envVar: string) {
     super(`${model} has no verified Higgsfield REST endpoint. Set ${envVar} to the endpoint ID shown in console.higgsfield.ai.`);

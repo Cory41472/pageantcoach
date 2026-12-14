@@ -1,7 +1,7 @@
 import { prisma } from "./db";
-import { reserveSpend, videoKeys, SpendCapError } from "./spend";
+import { reserveSpend, releaseSpend, notCharged, videoKeys, SpendCapError } from "./spend";
 import { videoEngineFor, audioProvider } from "./providers";
-import { FaceRejectedError, EndpointUnverifiedError } from "./providers/types";
+import { FaceRejectedError, EndpointUnverifiedError, OutOfCreditsError } from "./providers/types";
 import { writeVideoPrompt, type LookFacts } from "./prompts";
 import { finishVideo, hasAudioStream } from "./media";
 import { saveAsset, readAsset, assetRef } from "./assets";
@@ -115,6 +115,11 @@ async function stepRender(jobId: string) {
         p.renderId = render.id; p.requestId = res.requestId;
         return save(jobId, p, { step: "poll", delayMs: isMockMode() ? 0 : POLL_INTERVAL_MS, deadlineAt: new Date(Date.now() + RENDER_CEILING_MS), event: `Submitted to ${cfg.label}.` });
       } catch (e) {
+        if (notCharged(e) && !isMockMode()) await releaseSpend(videoKeys(p.engine));
+        if (e instanceof OutOfCreditsError) {
+          await postToChat(p.conversationId, [{ type: "text", text: "I couldn't start the video: the video service account is out of credits. Nothing was charged. Once credits are added I can start it again." }]);
+          return save(jobId, p, { status: "failed", error: e.message, event: e.message });
+        }
         if (e instanceof FaceRejectedError || e instanceof EndpointUnverifiedError) {
           await prisma.generationLog.create({ data: { kind: e instanceof FaceRejectedError ? "face_rejected" : "endpoint_unverified", engine: p.engine, ok: false, context: `render ${jobId}`, request: {}, response: { error: e.message } } });
           await postToChat(p.conversationId, [{ type: "text", text: e instanceof FaceRejectedError

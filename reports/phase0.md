@@ -1,3 +1,5 @@
 # Phase 0
 
-skipped: no key (HIGGSFIELD_API_KEY not set, 2026-12-14T01:56:40.899Z)
+Attempted 2026-12-14 with the real keys. **Stopped: the Higgsfield API account has no credits.** The first request (Seedream 5.0 Pro, synthetic portrait) returned `403 {"detail":"not_enough_credits"}`. No image or video was generated and nothing was charged.
+
+Add credits to the Higgsfield API account, then run `npm run phase0`. MAGI-2 is not in this account's API catalog, so only Happy Wan can be tested.

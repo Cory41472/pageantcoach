@@ -19,7 +19,7 @@
 import { promises as fs } from "fs";
 import path from "path";
 import { prisma } from "../lib/db";
-import { reserveSpend, videoKeys, SpendCapError, spendStatus } from "../lib/spend";
+import { reserveSpend, releaseSpend, notCharged, videoKeys, SpendCapError, spendStatus } from "../lib/spend";
 import { generateImageCapped } from "../lib/generation";
 import { higgsfieldVideoEngine } from "../lib/providers/higgsfield";
 import { FaceRejectedError, EndpointUnverifiedError, type MediaRef } from "../lib/providers/types";
@@ -96,6 +96,7 @@ async function runOne(engine: VideoEngineId, test: (typeof TESTS)[number], sheet
   try {
     sub = await eng.submit({ prompt, refs: [sheet, venue], durationS: test.durationS, aspectRatio: "16:9", generateAudio: VIDEO_MODELS[engine].nativeAudio });
   } catch (e) {
+    if (notCharged(e)) await releaseSpend(videoKeys(engine));
     const r: TestResult = { engine, test: test.id, ok: false, error: (e as Error).message };
     await prisma.generationLog.create({ data: { kind: "video", engine, context: `phase0:${test.id}`, ok: false, request: { durationS: test.durationS, promptChars: prompt.length }, response: { error: r.error } } });
     if (e instanceof FaceRejectedError) r.note = "face_rejected";
