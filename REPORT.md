@@ -103,9 +103,6 @@ Untested (no key). A refusal is logged in BLOCKERS.md and that path stops. No co
 ### Deployment
 No `VERCEL_TOKEN` or CLI. The Vercel connector needs the account owner to approve team access, and a hosted DB, auth secret and Blob token are also needed. On the Hobby plan Vercel Cron runs at most once a day; the chat UI also advances jobs while it polls.
 
-### Git push
-The push to `claude/charming-shannon-56etl5` was refused (403): the Claude GitHub App has no access to the repo. All commits are local in the session.
-
 ### Test media
 No `./test-assets`, so Phase 0 would use a non-real portrait for the face test, and the question of real-face acceptance stays open.
 

@@ -28,6 +28,3 @@ Things that could not be completed in this session, why, and what unblocks them.
 ## Test media
 - `./test-assets` is absent, so Phase 0 (when run) generates a non-real portrait for the face test and notes this in its report. The face-acceptance question for **real** faces then remains open until real, consented test photos are added.
 
-## Git push
-- **Push to `claude/charming-shannon-56etl5` refused (403):** the Claude GitHub App has no access to Cory41472/pageantcoach for this organization. All work is committed locally in the session.
-  *Unblock:* reconnect GitHub at https://claude.ai/connect-github and install the Claude GitHub App on the repository, then push the branch.
