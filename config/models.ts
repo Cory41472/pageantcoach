@@ -5,12 +5,11 @@
  * Sources (looked up 2026-12-14, see DECISIONS.md):
  *  - `platformId`: Higgsfield's own model catalog (models_explore), the IDs Higgsfield
  *    uses for these models. Credit prices come from Higgsfield's estimate tool.
- *  - `restEndpoint`: the endpoint ID from the public REST docs (docs.higgsfield.ai).
- *    Happy Wan, MAGI-2 and Nano Banana Pro are NOT listed in the public REST catalog
- *    yet, so their REST endpoint is left null rather than guessed. Set the matching
- *    env var (shown in `restEndpointEnv`) once Higgsfield's console shows the endpoint
- *    for your account. Until then the real provider refuses that model with a clear
- *    error (logged in BLOCKERS.md) instead of calling a made-up URL.
+ *  - `restEndpoint`: the endpoint slug from the account's REST catalog (GET https://api.higgsfield.ai/models,
+ *    checked 2026-12-14 with the project key); request fields confirmed with the free
+ *    POST /estimate/{endpoint} validator. MAGI-2 and Nano Banana Pro are NOT in the
+ *    account's REST catalog, so MAGI-2's endpoint is null (never guessed) and stills use
+ *    Seedream 5.0 Pro. An env var (`restEndpointEnv`) can override any endpoint.
  */
 
 /** LLM for the coach, prompt writers and review agent, served through OpenRouter. Slug from openrouter.ai/anthropic. */
@@ -39,6 +38,8 @@ export interface VideoModelConfig {
   nativeAudio: boolean;
   /** Higgsfield credits for a 20 s clip at `resolution` (estimate tool, 2026-12-14). */
   credits20s: number;
+  /** USD per output second at `resolution`, from the REST /estimate pricing (null = unknown). */
+  usdPerSecond: number | null;
 }
 
 export const VIDEO_MODELS: Record<VideoEngineId, VideoModelConfig> = {
@@ -46,7 +47,7 @@ export const VIDEO_MODELS: Record<VideoEngineId, VideoModelConfig> = {
     engine: "happy_wan",
     label: "Happy Wan",
     platformId: "happy_wan",
-    restEndpoint: null,
+    restEndpoint: "alibaba/happy-wan/reference-to-video",
     restEndpointEnv: "HF_ENDPOINT_HAPPY_WAN",
     skill: "happydirector-v1",
     promptCap: 20000,
@@ -55,6 +56,7 @@ export const VIDEO_MODELS: Record<VideoEngineId, VideoModelConfig> = {
     resolution: "720p",
     nativeAudio: true,
     credits20s: 40, // 80 at 1080p
+    usdPerSecond: 0.1, // 480p $0.05, 720p $0.10, 1080p $0.20
   },
   magi_2: {
     engine: "magi_2",
@@ -69,6 +71,7 @@ export const VIDEO_MODELS: Record<VideoEngineId, VideoModelConfig> = {
     resolution: "1080p", // only resolution MAGI-2 offers
     nativeAudio: true,
     credits20s: 50,
+    usdPerSecond: null, // not offered on this account's REST API
   },
   seedance: {
     engine: "seedance",
@@ -83,6 +86,7 @@ export const VIDEO_MODELS: Record<VideoEngineId, VideoModelConfig> = {
     resolution: "720p",
     nativeAudio: true,
     credits20s: 140, // 320 at 1080p
+    usdPerSecond: 0.2647, // 480p $0.1177, 720p $0.2647, 1080p $0.6518
   },
 };
 
@@ -91,24 +95,26 @@ export interface ImageModelConfig {
   platformId: string;
   restEndpoint: string | null;
   restEndpointEnv: string;
+  /** Endpoint for prompts with no reference images (e.g. the venue plate). Defaults to restEndpoint. */
+  restEndpointNoRefs?: string;
   maxImageRefs: number;
   creditsPerImage: number;
+  usdPerImage?: number;
 }
 
 /** Character stills (face lock, outfit builds, character sheets) and venue plates. */
 export const IMAGE_MODEL: ImageModelConfig = {
-  label: "Nano Banana Pro",
-  platformId: "nano_banana_pro",
-  restEndpoint: null,
-  restEndpointEnv: "HF_ENDPOINT_NANO_BANANA_PRO",
-  maxImageRefs: 14,
-  creditsPerImage: 2, // 2k
+  label: "Seedream 5.0 Pro",
+  platformId: "bytedance/seedream/v5.0/pro",
+  restEndpoint: "bytedance/seedream/v5.0/pro/edit",
+  restEndpointNoRefs: "bytedance/seedream/v5.0/pro/text-to-image",
+  restEndpointEnv: "HF_ENDPOINT_IMAGE",
+  maxImageRefs: 10,
+  creditsPerImage: 1.728,
+  usdPerImage: 0.108,
 };
 
-/**
- * Documented REST image model with reference-image editing, used only if
- * HF_IMAGE_FALLBACK=grok is set while Nano Banana Pro has no REST endpoint.
- */
+/** Alternative REST image model with reference editing, used only if HF_IMAGE_FALLBACK=grok. */
 export const IMAGE_MODEL_REST_FALLBACK: ImageModelConfig = {
   label: "Grok Image 2.0",
   platformId: "xai/grok-imagine-image-2.0",

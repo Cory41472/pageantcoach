@@ -246,7 +246,8 @@ const handlers: Record<string, Handler> = {
     const audioCredits = (needsSfx ? 20 * ELEVEN_COST.sfxCreditsPerSecond : 0) + (look.sound === "crowd_emcee" ? EMCEE_LINE(look.contestantNumber, look.hometown).length * ELEVEN_COST.ttsCreditsPerChar : 0);
     const audioUsd = audioCredits * ELEVEN_COST.usdPerCredit;
     const usdPerCredit = Number(process.env.HF_USD_PER_CREDIT || 0);
-    const videoMoney = usdPerCredit ? ` (about $${(cfg.credits20s * usdPerCredit).toFixed(2)})` : "";
+    const videoUsd = cfg.usdPerSecond != null ? cfg.usdPerSecond * 20 : usdPerCredit ? cfg.credits20s * usdPerCredit : null;
+    const videoMoney = videoUsd != null ? ` (about $${videoUsd.toFixed(2)})` : "";
     const soundTxt = look.sound === "none" ? "no sound" : look.sound === "crowd" ? "crowd sound" : `crowd sound plus the emcee line "${EMCEE_LINE(look.contestantNumber, look.hometown)}"`;
     const text = `The 20-second runway video with ${soundTxt} costs about ${cfg.credits20s} Higgsfield credits${videoMoney}` +
       (audioCredits ? `, plus about ${audioCredits} ElevenLabs credits (roughly $${audioUsd.toFixed(2)}) for the sound` : "") +

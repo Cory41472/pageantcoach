@@ -2,21 +2,19 @@
 
 Things that could not be completed in this session, why, and what unblocks them. Phase 0 appends entries here automatically.
 
-## Missing credentials (the mock provider covers each one, so the full flow still runs)
-- **HIGGSFIELD_API_KEY (+ HIGGSFIELD_API_SECRET) not set.** Phase 0 was skipped ("skipped: no key"). Stills and video use the mock provider (`public/mock`).
-  *Unblock:* set the key, then run `npm run phase0`.
-- **OPENROUTER_API_KEY not set.** The coach runs as the scripted mock coach (`lib/mockCoach.ts`), which calls the same tools. Prompt writing uses templates instead of the skills. The review agent returns a mock "all met" review clearly marked `mock: true` / "(mock)".
-  *Unblock:* set the key. The real coach, skill-driven prompt writers and vision review turn on automatically.
-- **ELEVENLABS_API_KEY not set.** In mock mode, placeholder crowd and emcee audio is used so the sound path is still tested. **In real mode without this key, only "no sound" is offered** (plus engine sound when the engine has it), as the brief requires.
-  *Unblock:* set the key.
+## Credentials
+- **Higgsfield, OpenRouter and ElevenLabs keys are set** (local `.env.local`, gitignored) and each was checked against its service on 2026-12-14. They still have to be added to the deployment's environment.
 - **BLOB_READ_WRITE_TOKEN not set.** Media is stored on local disk (`.data/`). That's fine locally but doesn't persist on Vercel serverless.
   *Unblock:* create a Blob store and set the token.
 - **EMAIL_SERVER / EMAIL_FROM not set.** Magic links are shown on the login page (dev mode only).
   *Unblock:* set an SMTP URL.
 
-## Higgsfield endpoint IDs
-- **Happy Wan, MAGI-2 and Nano Banana Pro have no endpoint in Higgsfield's public REST catalog** (docs.higgsfield.ai, checked 2026-12-14). The model IDs are verified (`happy_wan`, `magi_2`, `nano_banana_pro`), but the REST path is not, and the brief says never to guess. Calls to these engines raise `EndpointUnverifiedError` until `HF_ENDPOINT_HAPPY_WAN`, `HF_ENDPOINT_MAGI_2` and `HF_ENDPOINT_NANO_BANANA_PRO` are set from the Higgsfield console. Seedance 2.5 has a documented endpoint.
-  *Also check:* the request body shape for these engines (see DECISIONS #13).
+## Models not available on this account's Higgsfield API
+Checked against the account's REST catalog (`GET https://api.higgsfield.ai/models`, 118 models) on 2026-12-14.
+- **MAGI-2 is not offered over the REST API** (Higgsfield lists it in its own app, but not in the API catalog). Its endpoint stays empty, so Phase 0 records it as unavailable and cannot compare it with Happy Wan.
+  *Unblock:* if Higgsfield adds it, set `HF_ENDPOINT_MAGI_2` to the slug shown by `GET /models`.
+- **Nano Banana Pro is not offered over the REST API.** Stills, face lock, character sheets and the venue plate use **Seedream 5.0 Pro** instead (`bytedance/seedream/v5.0/pro/edit` with reference images, `…/text-to-image` without). The brief allows "whatever image model Higgsfield offers".
+- **Happy Wan** is available: `alibaba/happy-wan/reference-to-video`, with its request fields confirmed using Higgsfield's free estimate check.
 
 ## Real-face references
 - Not tested (no key). Phase 0 test T1 records whether each engine accepts a real-face reference. If one refuses, the refusal is logged here and that path stops. No workaround is attempted. A Seedance consent-verified route is only used if Higgsfield documents one (`HF_SEEDANCE_CONSENT_ROUTE`); none is documented publicly today.

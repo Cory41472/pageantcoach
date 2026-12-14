@@ -89,8 +89,9 @@ export function higgsfieldImageProvider(): ImageProvider {
       if (image_urls.length) body.image_urls = image_urls;
       if (model === IMAGE_MODEL_REST_FALLBACK) Object.assign(body, { resolution: "2k", quality: "medium" });
       else body.resolution = "2k";
-      const costUsd = await estimateUsd(endpoint, body).catch(() => null);
-      const sub = await hf(endpoint, { method: "POST", json: body });
+      const ep = !image_urls.length && model.restEndpointNoRefs && !process.env[model.restEndpointEnv] ? model.restEndpointNoRefs : endpoint;
+      const costUsd = await estimateUsd(ep, body).catch(() => null);
+      const sub = await hf(ep, { method: "POST", json: body });
       if (!sub.ok) throw classify(model.label, sub.status, sub.body);
       const requestId = String((sub.body as { request_id: string }).request_id);
       // Images are quick: poll every 3 s for up to 3 minutes.
