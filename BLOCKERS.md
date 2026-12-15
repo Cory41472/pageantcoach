@@ -25,7 +25,8 @@ Checked against the account's REST catalog (`GET https://api.higgsfield.ai/model
 
 ## Deployment
 - **Vercel project `pageantcoach` exists in the C-TechAI team** (Hobby plan), with a Blob store (`pageantcoach-media`) and preview-only env vars: the three API keys, invite codes, `AUTH_SECRET`, `CRON_SECRET`, `ALLOW_DEV_LOGIN_LINK`, `FEATURE_VIDEO`, `VIDEO_ENGINE`.
-- **No database yet.** The Vercel connector can't create a Neon database. The owner adds it in the dashboard: project → Storage → Create Database → Neon (free plan, already installed on the team) → connect to the project. That sets `DATABASE_URL`; then the tables are created with `prisma db push` and a preview is deployed.
+- **Database connected and preview live.** Neon (free plan) is connected to the project, and the Vercel build creates the tables (`prisma db push`). Preview: https://pageantcoach-git-claude-charming-shannon-56etl5-c-tech-ai.vercel.app (Vercel login required). The login page renders; no runtime errors so far.
+- **To check on the first real render:** the Vercel build log warns that npm did not run some install scripts, including `ffmpeg-static`'s. If that left ffmpeg missing, frame extraction for the review and the sound mix will fail on Vercel even though they work locally.
 - **An accidental production deployment was made and taken offline.** The first deployment through the API (from the branch, no target given) was built as production because the project had no production deployment yet. It had no keys, invite codes or database. The project was paused within minutes, so `pageantcoach.vercel.app` now returns 503. Unpause it only when you choose to go to production.
 - **Cron is daily.** Hobby refuses crons that run more than once a day, so `vercel.json` runs `/api/cron/jobs` once a day as a backstop. Renders still progress while the chat is open, because the job-status check advances the job.
 
