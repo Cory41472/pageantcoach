@@ -23,12 +23,12 @@
 | Spend cap | `lib/spend.ts` | Stored in the DB and atomic: 6 videos (3 per engine) and 20 images. Never more than one retry |
 | Phase 0 harness | `scripts/phase0.ts` | `npm run phase0` |
 | Knowledge hook | `lib/knowledge.ts` | Loads every `.md` file in `./knowledge`; keyword search |
-| Tests | `tests/*.test.ts` | 62 tests: feasibility, safety gating, spend cap (including concurrency), tool handlers, review parsing, prompt-cap counting, OpenRouter request and response handling |
+| Tests | `tests/*.test.ts` | 64 tests: feasibility, safety gating, spend cap (including concurrency), tool handlers, review parsing, prompt-cap counting, OpenRouter request and response handling |
 | Verification | `scripts/verify-flow.cjs` → `verification/flow.webm` | Playwright recording of the full mock flow, 79 s |
 
 **Definition-of-done status:**
 - `npm run build`: passes.
-- `npx vitest run`: 62 of 62 pass.
+- `npx vitest run`: 64 of 64 pass.
 - Verification: 14 of 14 checks pass.
 - Vercel preview: not deployed (see section 5).
 

@@ -59,3 +59,4 @@ Every choice I made where the brief was silent or ambiguous, with the reason.
 40. **Quotes show dollars** when the engine's per-second price is known (Happy Wan: about $2.00 for 20 s), instead of credits only.
 41. **Refused requests don't use the spend cap.** If Higgsfield refuses a request before generating anything (no credits, invalid request, face refusal, missing endpoint), the reserved slot is given back and the request is not retried. This fixes a bug where an out-of-credits refusal was retried and used two image slots.
 42. **Keys live only in `.env.local` / `.env`** (both gitignored), as the owner chose.
+43. **Stills stay on Seedream 5.0 Pro through the Higgsfield API; no Nano Banana Pro comparison.** The owner chose one provider (Higgsfield API for stills and video) and skipped the side-by-side test. Nano Banana Pro through Google's Gemini API stays an option if face likeness turns out weak.
