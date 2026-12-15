@@ -10,7 +10,8 @@
     "phase0": "tsx scripts/phase0.ts",
     "verify": "node scripts/verify-flow.cjs",
     "db:push": "prisma db push --skip-generate",
-    "postinstall": "prisma generate"
+    "postinstall": "prisma generate",
+    "vercel-build": "prisma generate && prisma db push && next build"
   },
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.3",
